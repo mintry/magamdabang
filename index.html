@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마감다방 — 집중 타이머</title>
+<meta name="description" content="책을 읽거나 글을 쓸 때, 모래시계와 함께 집중하세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FAF8F4;
+    --surface: #F2EFE8;
+    --text-primary: #2C2A24;
+    --text-secondary: #7A7670;
+    --text-hint: #B4B09E;
+    --border: rgba(44,42,36,0.12);
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .logo {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--text-primary);
+  }
+
+  .tagline {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--text-hint);
+    margin-top: 6px;
+  }
+
+  /* 시간 선택 */
+  .options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 3rem;
+  }
+
+  .opt-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .opt-btn:hover { transform: scale(1.07); }
+  .opt-btn:active { transform: scale(0.97); }
+
+  .opt-btn.active { border-width: 2px; }
+
+  .c1  { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; }
+  .c1.active  { background: #B5D4F4; border-color: #378ADD; box-shadow: 0 0 0 4px rgba(55,138,221,0.15); }
+  .c3  { background: #E1F5EE; color: #0F6E56; border-color: #9FE1CB; }
+  .c3.active  { background: #9FE1CB; border-color: #1D9E75; box-shadow: 0 0 0 4px rgba(29,158,117,0.15); }
+  .c5  { background: #EEEDFE; color: #534AB7; border-color: #CECBF6; }
+  .c5.active  { background: #CECBF6; border-color: #7F77DD; box-shadow: 0 0 0 4px rgba(127,119,221,0.15); }
+  .c10 { background: #FAEEDA; color: #854F0B; border-color: #FAC775; }
+  .c10.active { background: #FAC775; border-color: #EF9F27; box-shadow: 0 0 0 4px rgba(239,159,39,0.15); }
+  .c15 { background: #FAECE7; color: #993C1D; border-color: #F5C4B3; }
+  .c15.active { background: #F5C4B3; border-color: #D85A30; box-shadow: 0 0 0 4px rgba(216,90,48,0.15); }
+  .c30 { background: #FBEAF0; color: #993556; border-color: #F4C0D1; }
+  .c30.active { background: #F4C0D1; border-color: #D4537E; box-shadow: 0 0 0 4px rgba(212,83,126,0.15); }
+
+  /* 모래시계 */
+  .hg-wrap {
+    margin-bottom: 2rem;
+    position: relative;
+  }
+
+  #hg {
+    display: block;
+    filter: drop-shadow(0 4px 16px rgba(44,42,36,0.08));
+  }
+
+  /* 낙하 모래 애니메이션 */
+  @keyframes fall {
+    0%   { cy: 122; opacity: 0.9; r: 3; }
+    80%  { opacity: 0.7; r: 2; }
+    100% { cy: 130; opacity: 0; r: 1; }
+  }
+
+  .falling { animation: fall 0.8s ease-in infinite; }
+
+  /* 시간 표시 */
+  .time-display {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 52px;
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .status-label {
+    font-size: 13px;
+    color: var(--text-hint);
+    text-align: center;
+    letter-spacing: 0.06em;
+    margin-bottom: 2.5rem;
+    min-height: 20px;
+  }
+
+  /* 컨트롤 */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .ctrl-btn {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px 32px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-primary);
+    transition: background 0.12s, transform 0.1s;
+    letter-spacing: 0.04em;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ctrl-btn:hover { background: var(--surface); }
+  .ctrl-btn:active { transform: scale(0.97); }
+
+  .ctrl-btn.primary {
+    background: var(--text-primary);
+    color: var(--bg);
+    border-color: transparent;
+  }
+  .ctrl-btn.primary:hover { background: #444240; }
+
+  /* 완료 메시지 */
+  .done-wrap {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+  }
+  .done-wrap.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .done-msg {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 15px;
+    color: var(--text-secondary);
+    font-weight: 300;
+  }
+
+  /* 진행 바 */
+  .progress-wrap {
+    width: 200px;
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 3rem;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--text-hint);
+    transition: width 1s linear, background 0.3s;
+    width: 100%;
+  }
+
+  footer {
+    margin-top: 3rem;
+    font-size: 11px;
+    color: var(--text-hint);
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+
+  /* 모바일 최적화 */
+  @media (max-width: 400px) {
+    .time-display { font-size: 44px; }
+    .opt-btn { width: 50px; height: 50px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">마감다방</div>
+  <div class="tagline">글 쓰는 시간, 모래시계와 함께</div>
+</header>
+
+<div class="options">
+  <button class="opt-btn c1 active"  data-min="1"  onclick="selectTime(1,this)">1분</button>
+  <button class="opt-btn c3"  data-min="3"  onclick="selectTime(3,this)">3분</button>
+  <button class="opt-btn c5"  data-min="5"  onclick="selectTime(5,this)">5분</button>
+  <button class="opt-btn c10" data-min="10" onclick="selectTime(10,this)">10분</button>
+  <button class="opt-btn c15" data-min="15" onclick="selectTime(15,this)">15분</button>
+  <button class="opt-btn c30" data-min="30" onclick="selectTime(30,this)">30분</button>
+</div>
+
+<div class="hg-wrap">
+  <svg id="hg" viewBox="0 0 160 260" width="140" height="245" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="topClip">
+        <polygon points="18,28 142,28 80,128"/>
+      </clipPath>
+      <clipPath id="botClip">
+        <polygon points="18,232 142,232 80,132"/>
+      </clipPath>
+    </defs>
+    <!-- 상단 바 -->
+    <rect x="12" y="20" width="136" height="8" rx="4" fill="#D3D1C7"/>
+    <!-- 하단 바 -->
+    <rect x="12" y="232" width="136" height="8" rx="4" fill="#D3D1C7"/>
+    <!-- 외곽 형태 -->
+    <polygon points="18,28 142,28 80,128 18,232 142,232 80,132"
+             fill="rgba(44,42,36,0.03)" stroke="#D3D1C7" stroke-width="1.5" stroke-linejoin="round"/>
+    <!-- 상단 모래 -->
+    <rect id="topSand" x="0" y="28" width="160" height="100" clip-path="url(#topClip)" fill="#85B7EB"/>
+    <!-- 하단 모래 -->
+    <rect id="botSand" x="0" y="232" width="160" height="0" clip-path="url(#botClip)" fill="#85B7EB"/>
+    <!-- 낙하 모래 점 -->
+    <circle id="dot1" cx="80" cy="128" r="2.5" fill="#85B7EB" opacity="0"/>
+    <circle id="dot2" cx="80" cy="128" r="2"   fill="#85B7EB" opacity="0"/>
+  </svg>
+</div>
+
+<div class="time-display" id="timeDisplay">1:00</div>
+<div class="status-label" id="statusLabel">집중할 준비가 됐나요?</div>
+
+<div class="progress-wrap">
+  <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div class="controls">
+  <button class="ctrl-btn primary" id="startBtn" onclick="toggleTimer()">시작</button>
+  <button class="ctrl-btn" onclick="resetTimer()">초기화</button>
+</div>
+
+<div class="done-wrap" id="doneWrap">
+  <div class="done-msg">수고했어요. 잠깐 쉬어도 됩니다.</div>
+</div>
+
+<footer>마감다방 · 책덕 출판사</footer>
+
+<script>
+const COLORS = {
+  1:  { sand: '#85B7EB', bar: '#378ADD' },
+  3:  { sand: '#5DCAA5', bar: '#1D9E75' },
+  5:  { sand: '#AFA9EC', bar: '#7F77DD' },
+  10: { sand: '#EF9F27', bar: '#EF9F27' },
+  15: { sand: '#F0997B', bar: '#D85A30' },
+  30: { sand: '#ED93B1', bar: '#D4537E' }
+};
+
+const DONE_MSGS = [
+  '수고했어요. 잠깐 쉬어도 됩니다.',
+  '오늘도 한 줄 더 썼군요.',
+  '집중한 당신, 멋집니다.',
+  '모래가 다 흘렀어요. 잘 했어요.'
+];
+
+let totalSec = 60, remaining = 60, interval = null, running = false, currentMin = 1;
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function fmt(s) { return Math.floor(s/60) + ':' + pad(s%60); }
+
+function setSandColor(min) {
+  const c = COLORS[min];
+  document.getElementById('topSand').setAttribute('fill', c.sand);
+  document.getElementById('botSand').setAttribute('fill', c.sand);
+  document.getElementById('dot1').setAttribute('fill', c.sand);
+  document.getElementById('dot2').setAttribute('fill', c.sand);
+  document.getElementById('progressBar').style.background = c.bar;
+}
+
+function updateVisuals(ratio) {
+  const topH = Math.round(ratio * 100);
+  const botH = Math.round((1 - ratio) * 100);
+  const ts = document.getElementById('topSand');
+  const bs = document.getElementById('botSand');
+  ts.setAttribute('y', String(28 + (100 - topH)));
+  ts.setAttribute('height', String(topH));
+  bs.setAttribute('height', String(botH));
+  bs.setAttribute('y', String(232 - botH));
+
+  const active = running && ratio > 0.01 && ratio < 0.99;
+  ['dot1','dot2'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.setAttribute('opacity', active ? (i===0?'0.8':'0.4') : '0');
+  });
+
+  document.getElementById('progressBar').style.width = Math.round(ratio * 100) + '%';
+}
+
+function selectTime(min, el) {
+  if (running) return;
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentMin = min;
+  totalSec = min * 60;
+  remaining = totalSec;
+  document.getElementById('timeDisplay').textContent = fmt(remaining);
+  document.getElementById('statusLabel').textContent = '집중할 준비가 됐나요?';
+  document.getElementById('doneWrap').classList.remove('show');
+  setSandColor(min);
+  updateVisuals(1);
+}
+
+function toggleTimer() {
+  if (remaining <= 0) return;
+  if (running) {
+    clearInterval(interval);
+    running = false;
+    document.getElementById('startBtn').textContent = '재개';
+    document.getElementById('statusLabel').textContent = '잠깐 멈췄어요';
+    updateVisuals(remaining / totalSec);
+  } else {
+    running = true;
+    document.getElementById('startBtn').textContent = '일시정지';
+    document.getElementById('statusLabel').textContent = '집중하는 중...';
+    interval = setInterval(tick, 1000);
+  }
+}
+
+function tick() {
+  remaining--;
+  document.getElementById('timeDisplay').textContent = fmt(remaining);
+  updateVisuals(remaining / totalSec);
+  if (remaining <= 0) {
+    clearInterval(interval);
+    running = false;
+    document.getElementById('startBtn').textContent = '시작';
+    document.getElementById('statusLabel').textContent = '완료';
+    const msg = DONE_MSGS[Math.floor(Math.random() * DONE_MSGS.length)];
+    document.querySelector('.done-msg').textContent = msg;
+    document.getElementById('doneWrap').classList.add('show');
+    updateVisuals(0);
+    try { new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAA...').play(); } catch(e) {}
+  }
+}
+
+function resetTimer() {
+  clearInterval(interval);
+  running = false;
+  remaining = totalSec;
+  document.getElementById('timeDisplay').textContent = fmt(remaining);
+  document.getElementById('startBtn').textContent = '시작';
+  document.getElementById('statusLabel').textContent = '집중할 준비가 됐나요?';
+  document.getElementById('doneWrap').classList.remove('show');
+  updateVisuals(1);
+}
+
+setSandColor(1);
+updateVisuals(1);
+</script>
+</body>
+</html>
